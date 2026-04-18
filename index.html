@@ -1,0 +1,86 @@
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let t = 0;
+
+function gaussian(x, x0, sigma) {
+    return Math.exp(-((x - x0) ** 2) / (2 * sigma * sigma));
+}
+
+// wave packet with motion + spreading
+function wavePacket(x, t, m, w) {
+    let k = 2; // momentum-like term
+
+    let center = Math.sin(t * 0.5) * 3; // moving packet
+    let sigma = 0.8 + 0.2 * Math.sin(t * 0.2); // breathing spread
+
+    let envelope = gaussian(x, center, sigma);
+
+    // quantum-ish oscillation
+    let phase = Math.cos(k * x - w * t);
+
+    return envelope * phase;
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const w = parseFloat(document.getElementById("w").value);
+    const m = parseFloat(document.getElementById("m").value);
+
+    const width = canvas.width;
+    const height = canvas.height;
+
+    const scaleX = 60;
+    const scaleY = 220;
+
+    // glow effect
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = "#00f0ff";
+
+    ctx.beginPath();
+
+    for (let px = 0; px < width; px++) {
+        let x = (px - width / 2) / scaleX;
+
+        let y = wavePacket(x, t, m, w);
+
+        let screenY = height / 2 - y * scaleY;
+
+        if (px === 0) ctx.moveTo(px, screenY);
+        else ctx.lineTo(px, screenY);
+    }
+
+    ctx.strokeStyle = "#00f0ff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // subtle second interference layer (gives “quantum depth”)
+    ctx.beginPath();
+    for (let px = 0; px < width; px++) {
+        let x = (px - width / 2) / scaleX;
+        let y = wavePacket(x, t + 1.5, m, w);
+
+        let screenY = height / 2 - y * scaleY * 0.5;
+
+        if (px === 0) ctx.moveTo(px, screenY);
+        else ctx.lineTo(px, screenY);
+    }
+
+    ctx.strokeStyle = "rgba(180, 100, 255, 0.5)";
+    ctx.stroke();
+
+    // title
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "white";
+    ctx.font = "14px Arial";
+    ctx.fillText("Quantum Wave Packet — Particle-like motion + interference", 20, 30);
+
+    t += 0.02;
+    requestAnimationFrame(draw);
+}
+
+draw();
